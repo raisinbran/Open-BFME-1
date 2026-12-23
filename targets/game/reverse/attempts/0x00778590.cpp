@@ -1,5 +1,5 @@
 // ?rva00778590@W3DModelDraw@@QAE_NPBURva00778590State@@_NPAURva00778590Template@@@Z
-// partial score=0.795 date=2026-12-23
+// partial score=0.8424 date=2026-12-23
 // cl: /Ibuild/wf/0x00778590/incS0b /DNDEBUG /MD /EHsc /D_STLP_USE_STATIC_LIB /D_STLP_NO_EXCEPTIONS /Igame/Libraries/Source/WWVegas/WWLib
 // stlport
 //
@@ -10,8 +10,13 @@
 // (getW3DModelDrawModuleData(), getDrawable()) at the first test, the m_110
 // test, the special-model check, the time-of-day loop begin and the validate
 // bones argument, plus locals for the first getModelName time of day, the
-// shadow name and the validate time of day. Next: thingTmpl takes EBP where
-// retail gives it EDI (callee-saved tie), and m_renderObject then misses EBP.
+// shadow name and the validate time of day. 817 -> 628 diffs: Generals-style
+// inline Shadow setters (enableShadowRender in the newState block,
+// enableShadowInvisible and set30 in the template block) give retail's
+// byte-sized bool and setOpacity tail, but move the callee-saved partition
+// from +0x80D (ebx/ebp swap for the bone loop counter, draw and newState;
+// thingTmpl EBX where retail has EDI). The same setters in both blocks, or
+// none, are worse. Next: the EBX/EBP/EDI partition after the bone loop.
 //
 //
 // OWNER. W3DModelDraw vtable slot 61 (+0xF4), shared by the six W3DModelDraw
@@ -252,6 +257,9 @@ public:
 	void bfmeSetABK(int color);
 	__declspec(noinline) bool isEither() const { return m_state == 0x400 || m_state == 0x800; }
 	void setOpacity(int value);
+	void enableShadowInvisible(bool on) { m_5 = on; }
+	void enableShadowRender(bool on) { m_4 = on; }
+	void set30(bool on) { m_30 = on; }
 	void setOpacityFade(int a, int b, int c, int d, int e, int f, int g, int h);
 	char m_pad0[4];
 	bool m_4;
@@ -791,7 +799,7 @@ bool W3DModelDraw::rva00778590(const Rva00778590State *newState, bool force, Rva
 				if (m_shadow != 0)
 				{
 					m_shadow->m_5 = m_2D;
-					m_shadow->m_4 = m_2E && !m_2F;
+					m_shadow->enableShadowRender(m_2E && !m_2F);
 					m_shadow->m_30 = newState->m_shadowFlagEE;
 					if (newState->m_shadowHasColor)
 						m_shadow->bfmeSetABK(m_hexColor);
@@ -827,9 +835,9 @@ bool W3DModelDraw::rva00778590(const Rva00778590State *newState, bool force, Rva
 				m_shadow = g_bfmeGlobQE->addShadow(robj, &info, draw);
 				if (m_shadow != 0)
 				{
-					m_shadow->m_5 = m_2D;
+					m_shadow->enableShadowInvisible(m_2D);
 					m_shadow->m_4 = m_2E && !m_2F;
-					m_shadow->m_30 = thingTmpl->m_shadowFlag48F;
+					m_shadow->set30(thingTmpl->m_shadowFlag48F);
 					if (thingTmpl->m_shadowHasColor)
 						m_shadow->bfmeSetABK(m_hexColor);
 					int opacity, d8, e0;
