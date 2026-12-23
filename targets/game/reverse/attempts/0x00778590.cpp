@@ -1,5 +1,5 @@
 // ?rva00778590@W3DModelDraw@@QAE_NPBURva00778590State@@_NPAURva00778590Template@@@Z
-// partial score=0.8537 date=2026-12-23
+// partial score=0.856 date=2026-12-23
 // cl: /Ibuild/wf/0x00778590/incS0b /DNDEBUG /MD /EHsc /D_STLP_USE_STATIC_LIB /D_STLP_NO_EXCEPTIONS /Igame/Libraries/Source/WWVegas/WWLib
 // stlport
 //
@@ -23,7 +23,12 @@
 // left is one EBX/EBP swap from the bone loop (+0x80C) through the shadow
 // blocks: retail EBP = &m_boneNames, draw, robj, strcpy dst; EBX = bone
 // counter, newState. Bone-loop spellings (hoisted counter, vector reference,
-// clear(), named string temp) are inert or worse.
+// clear(), named string temp) are inert or worse. 583 -> 574: a named
+// _strnicmp result local in the bone loop (the shape_levers named-count
+// lever) fixes the bone loop; the template-block m_5 store goes back to a
+// plain member store and its m_FF test uses the accessor. The EBX/EBP swap
+// now starts at the validate call (+0x8C3: draw EBX vs retail EBP, newState
+// EBP vs EBX) and runs through both shadow blocks; 9 structural diffs.
 //
 //
 // OWNER. W3DModelDraw vtable slot 61 (+0xF4), shared by the six W3DModelDraw
@@ -264,13 +269,13 @@ public:
 	void bfmeSetABK(int color);
 	__declspec(noinline) bool isEither() const { return m_state == 0x400 || m_state == 0x800; }
 	void setOpacity(int value);
-	void enableShadowInvisible(bool on) { m_5 = on; }
-	void enableShadowRender(bool on) { m_4 = on; }
+	void enableShadowInvisible(bool on) { m_invisible = on; }
+	void enableShadowRender(bool on) { m_enabled = on; }
 	void set30(bool on) { m_30 = on; }
 	void setOpacityFade(int a, int b, int c, int d, int e, int f, int g, int h);
 	char m_pad0[4];
-	bool m_4;
-	bool m_5;
+	bool m_enabled;                                     // +0x04, ZH enableShadowRender
+	bool m_invisible;                                   // +0x05, ZH enableShadowInvisible
 	char m_pad6[0x30 - 6];
 	bool m_30;
 	char m_pad31[3];
@@ -763,8 +768,12 @@ bool W3DModelDraw::rva00778590(const Rva00778590State *newState, bool force, Rva
 			for (int i = 0; i < m_renderObject->Get_Num_Bones(); ++i)
 			{
 				const char *boneName = m_renderObject->Get_Bone_Name(i);
-				if (boneName != 0 && _strnicmp(boneName, "FXBN", 4) == 0)
-					m_boneNames.push_back(_STL::string(boneName));
+				if (boneName != 0)
+				{
+					int cmp = _strnicmp(boneName, "FXBN", 4);
+					if (cmp == 0)
+						m_boneNames.push_back(_STL::string(boneName));
+				}
 			}
 		}
 
@@ -805,7 +814,7 @@ bool W3DModelDraw::rva00778590(const Rva00778590State *newState, bool force, Rva
 				m_shadow = g_bfmeGlobQE->addShadow(m_renderObject, &info, draw);
 				if (m_shadow != 0)
 				{
-					m_shadow->m_5 = m_2D;
+					m_shadow->m_invisible = m_2D;
 					m_shadow->enableShadowRender(m_2E && !m_2F);
 					m_shadow->m_30 = newState->m_shadowFlagEE;
 					if (newState->m_shadowHasColor)
@@ -824,7 +833,7 @@ bool W3DModelDraw::rva00778590(const Rva00778590State *newState, bool force, Rva
 		else
 		{
 			Rva00778590RenderObj *robj = m_renderObject;
-			if (robj != 0 && g_bfmeGlobQE != 0 && thingTmpl != 0 && thingTmpl->m_shadowType != 0 && !m_moduleData->m_FF)
+			if (robj != 0 && g_bfmeGlobQE != 0 && thingTmpl != 0 && thingTmpl->m_shadowType != 0 && !getW3DModelDrawModuleData()->m_FF)
 			{
 				Rva00778590ShadowInfo info;
 				strcpy(info.m_name, thingTmpl->m_shadowTexture.str());
@@ -841,8 +850,8 @@ bool W3DModelDraw::rva00778590(const Rva00778590State *newState, bool force, Rva
 				m_shadow = g_bfmeGlobQE->addShadow(robj, &info, draw);
 				if (m_shadow != 0)
 				{
-					m_shadow->enableShadowInvisible(m_2D);
-					m_shadow->m_4 = m_2E && !m_2F;
+					m_shadow->m_invisible = m_2D;
+					m_shadow->m_enabled = m_2E && !m_2F;
 					m_shadow->set30(thingTmpl->m_shadowFlag48F);
 					if (thingTmpl->m_shadowHasColor)
 						m_shadow->bfmeSetABK(m_hexColor);
