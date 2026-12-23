@@ -1,5 +1,5 @@
 // ?rva00778590@W3DModelDraw@@QAE_NPBURva00778590State@@_NPAURva00778590Template@@@Z
-// partial score=0.8424 date=2026-12-23
+// partial score=0.8537 date=2026-12-23
 // cl: /Ibuild/wf/0x00778590/incS0b /DNDEBUG /MD /EHsc /D_STLP_USE_STATIC_LIB /D_STLP_NO_EXCEPTIONS /Igame/Libraries/Source/WWVegas/WWLib
 // stlport
 //
@@ -16,7 +16,14 @@
 // byte-sized bool and setOpacity tail, but move the callee-saved partition
 // from +0x80D (ebx/ebp swap for the bone loop counter, draw and newState;
 // thingTmpl EBX where retail has EDI). The same setters in both blocks, or
-// none, are worse. Next: the EBX/EBP/EDI partition after the bone loop.
+// none, are worse. 628 -> 583: getW3DModelDrawModuleData() at the m_10C
+// test, the template shadow name read inline in strcpy, and allowUpdates
+// stored before m_type in the template shadow block (greedy and pair search
+// over 22 such choices). EDI (tmplRec, then thingTmpl) now matches; what is
+// left is one EBX/EBP swap from the bone loop (+0x80C) through the shadow
+// blocks: retail EBP = &m_boneNames, draw, robj, strcpy dst; EBX = bone
+// counter, newState. Bone-loop spellings (hoisted counter, vector reference,
+// clear(), named string temp) are inert or worse.
 //
 //
 // OWNER. W3DModelDraw vtable slot 61 (+0xF4), shared by the six W3DModelDraw
@@ -820,10 +827,9 @@ bool W3DModelDraw::rva00778590(const Rva00778590State *newState, bool force, Rva
 			if (robj != 0 && g_bfmeGlobQE != 0 && thingTmpl != 0 && thingTmpl->m_shadowType != 0 && !m_moduleData->m_FF)
 			{
 				Rva00778590ShadowInfo info;
-				const char *shadowName = thingTmpl->m_shadowTexture.str();
-				strcpy(info.m_name, shadowName);
-				info.m_type = thingTmpl->m_shadowType;
+				strcpy(info.m_name, thingTmpl->m_shadowTexture.str());
 				info.m_allowUpdates = false;
+				info.m_type = thingTmpl->m_shadowType;
 				info.m_allowWorldAlign = true;
 				info.m_sizeX = thingTmpl->m_shadowSizeX;
 				info.m_sizeY = thingTmpl->m_shadowSizeY;
@@ -870,7 +876,7 @@ bool W3DModelDraw::rva00778590(const Rva00778590State *newState, bool force, Rva
 			m_2E = false;
 			m_renderObject->Set_Transform(transform);
 			slot0F0();
-			if (m_moduleData->m_10C)
+			if (getW3DModelDrawModuleData()->m_10C)
 			{
 				AsciiString animName;
 				animName.format(AsciiString("%s.%s"), modelName.str(), modelName.str());
