@@ -1,9 +1,18 @@
 // ?rva00778590@W3DModelDraw@@QAE_NPBURva00778590State@@_NPAURva00778590Template@@@Z
-// partial score=0.5433 date=2026-12-22
+// partial score=0.795 date=2026-12-23
 // cl: /Ibuild/wf/0x00778590/incS0b /DNDEBUG /MD /EHsc /D_STLP_USE_STATIC_LIB /D_STLP_NO_EXCEPTIONS /Igame/Libraries/Source/WWVegas/WWLib
 // stlport
 //
 // Open-BFME: W3DModelDraw model-state body, retail 0x00778590, 3986 bytes.
+//
+// 2026-12-23: exact 3986 bytes, 817 diffs, first at +0x90A. The scratch
+// rotation now follows retail to +0x90A through inline accessors
+// (getW3DModelDrawModuleData(), getDrawable()) at the first test, the m_110
+// test, the special-model check, the time-of-day loop begin and the validate
+// bones argument, plus locals for the first getModelName time of day, the
+// shadow name and the validate time of day. Next: thingTmpl takes EBP where
+// retail gives it EDI (callee-saved tie), and m_renderObject then misses EBP.
+//
 //
 // OWNER. W3DModelDraw vtable slot 61 (+0xF4), shared by the six W3DModelDraw
 // family tables (0x01122EA8, 0x01123390, 0x01123D38, 0x011256D0, 0x01125AB0,
@@ -413,7 +422,7 @@ struct Rva00778590State
 	bool m_shadowFlagEC;
 	bool m_shadowHasColor;                              // +0xED
 	bool m_shadowFlagEE;
-	void validate(Rva00778590RenderObj *robj, float scale, Rva00778590Bones *bones, Rva00778590Template *rec, int timeOfDay) const;
+	void validate(Rva00778590RenderObj *robj, float scale, const Rva00778590Bones *bones, Rva00778590Template *rec, int timeOfDay) const;
 };
 
 static bool turretNamesDiffer(const Rva00778590State *a, const Rva00778590State *b)
@@ -581,6 +590,7 @@ public:
 	virtual void slot0EC();
 	virtual void slot0F0();
 	Drawable *getDrawable() const { return m_drawable; }
+	const W3DModelDrawModuleData *getW3DModelDrawModuleData() const { return m_moduleData; }
 	W3DModelDrawModuleData *m_moduleData;
 	Drawable *m_drawable;
 };
@@ -628,7 +638,7 @@ public:
 
 bool W3DModelDraw::rva00778590(const Rva00778590State *newState, bool force, Rva00778590Template *tmplRec)
 {
-	if (m_moduleData->m_133 && m_A0 != 0)
+	if (getW3DModelDrawModuleData()->m_133 && m_A0 != 0)
 		return false;
 	if (newState == 0)
 		return false;
@@ -639,7 +649,7 @@ bool W3DModelDraw::rva00778590(const Rva00778590State *newState, bool force, Rva
 	if (m_curState != 0 && m_curState == newState && !changed && !force)
 		return false;
 
-	if (!(m_drawable->m_110 & 8))
+	if (!(getDrawable()->m_110 & 8))
 		m_2C = true;
 	stopParticles(true);
 	_Gen_0075FB90(newState, tmplRec, m_renderObject);
@@ -664,17 +674,19 @@ bool W3DModelDraw::rva00778590(const Rva00778590State *newState, bool force, Rva
 		nukeCurrentRender(&transform);
 
 		Drawable *draw = m_drawable;
-		modelName = resolveModelVariant(newState->getModelName(draw->m_timeOfDay));
+		int tod = draw->m_timeOfDay;
+		modelName = resolveModelVariant(newState->getModelName(tod));
 
 		int randomTextureCount = m_moduleData->m_randomTextures.size();
 		int timeOfDayCount = m_moduleData->m_timeOfDayModels.size();
 		m_38 = "";
 
-		if ((newState->getModelName(draw->m_timeOfDay)).isEmpty())
+		tod = draw->m_timeOfDay;
+		if ((newState->getModelName(tod)).isEmpty())
 		{
 			m_renderObject = 0;
 		}
-		else if ((m_drawable->m_264 & 0x200000) && !m_moduleData->m_specialModel.m_name.empty())
+		else if ((getDrawable()->m_264 & 0x200000) && !getW3DModelDrawModuleData()->m_specialModel.m_name.empty())
 		{
 			_STL::vector<_STL::string> names;
 			_STL::vector<_STL::string> subNames;
@@ -697,7 +709,7 @@ bool W3DModelDraw::rva00778590(const Rva00778590State *newState, bool force, Rva
 		{
 			bool found = false;
 			Rva00778590Rec rec;
-			for (const Rva00778590Rec *it = m_moduleData->m_timeOfDayModels.begin(); it != m_moduleData->m_timeOfDayModels.end(); ++it)
+			for (const Rva00778590Rec *it = getW3DModelDrawModuleData()->m_timeOfDayModels.begin(); it != getW3DModelDrawModuleData()->m_timeOfDayModels.end(); ++it)
 			{
 				Rva00778590Rec cur(*it);
 				if (TheWritableGlobalData->m_timeOfDay == cur.m_timeOfDay)
@@ -742,7 +754,8 @@ bool W3DModelDraw::rva00778590(const Rva00778590State *newState, bool force, Rva
 		}
 
 		rva00769720();
-		newState->validate(m_renderObject, draw->getScale(), &m_moduleData->m_bones, tmplRec, draw->m_timeOfDay);
+		int timeOfDay = draw->m_timeOfDay;
+		newState->validate(m_renderObject, draw->getScale(), &getW3DModelDrawModuleData()->m_bones, tmplRec, timeOfDay);
 		rebuildWeaponRecoilInfo(tmplRec);
 
 		const Rva00778590Template *thingTmpl = draw->getTemplateRec();
@@ -799,7 +812,8 @@ bool W3DModelDraw::rva00778590(const Rva00778590State *newState, bool force, Rva
 			if (robj != 0 && g_bfmeGlobQE != 0 && thingTmpl != 0 && thingTmpl->m_shadowType != 0 && !m_moduleData->m_FF)
 			{
 				Rva00778590ShadowInfo info;
-				strcpy(info.m_name, thingTmpl->m_shadowTexture.str());
+				const char *shadowName = thingTmpl->m_shadowTexture.str();
+				strcpy(info.m_name, shadowName);
 				info.m_type = thingTmpl->m_shadowType;
 				info.m_allowUpdates = false;
 				info.m_allowWorldAlign = true;
