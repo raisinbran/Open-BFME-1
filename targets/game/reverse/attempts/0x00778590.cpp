@@ -29,6 +29,7 @@
 // plain member store and its m_FF test uses the accessor. The EBX/EBP swap
 // now starts at the validate call (+0x8C3: draw EBX vs retail EBP, newState
 // EBP vs EBX) and runs through both shadow blocks; 9 structural diffs.
+// Handoff: targets/game/reverse/attempt_support/20261223-00778590-accessor-rotation.md
 //
 //
 // OWNER. W3DModelDraw vtable slot 61 (+0xF4), shared by the six W3DModelDraw
